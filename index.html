@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trichet Electricité-Plomberie - App</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        :root {
+            --trichet-red: #E31E24; /* Rouge du logo */
+            --trichet-dark: #333333; /* Gris anthracite du logo */
+        }
+        #page-login, #app-content { display: none; }
+        #page-login.active { display: flex !important; align-items: center; justify-content: center; }
+        #app-content.active { display: block !important; }
+        .page-inner { display: none; }
+        .page-inner.active { display: block; }
+        .checkbox-large { transform: scale(1.5); }
+        .absence-active { background-color: #fff1f1 !important; border-left: 6px solid var(--trichet-red) !important; }
+        .bg-trichet-red { background-color: var(--trichet-red); }
+        .text-trichet-red { color: var(--trichet-red); }
+        .border-trichet-red { border-color: var(--trichet-red); }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .animate-fadeIn { animation: fadeIn 0.3s ease-out; }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans text-slate-900">
+
+    <div id="page-login" class="min-h-screen bg-[#333333] fixed inset-0 z-[100] p-6">
+        <div class="w-full max-w-sm space-y-8 animate-fadeIn text-center">
+            <div class="bg-white p-6 rounded-3xl shadow-xl inline-block mb-2">
+                <div class="bg-white p-6 rounded-3xl shadow-xl inline-block mb-2">
+                     <img src="logo.webp" alt="Logo Trichet" class="w-48 h-auto mx-auto">
+                </div>
+            </div>
+            
+            <h1 class="text-2xl font-black text-white tracking-tighter uppercase leading-none">
+                Trichet<br><span class="text-[#E31E24] text-lg">Electricité - Plomberie</span>
+            </h1>
+
+            <div class="bg-white rounded-[2rem] p-8 shadow-2xl space-y-5 text-left">
+                <div>
+                    <label class="text-[10px] font-black uppercase text-gray-400 ml-1">Prénom de l'ouvrier</label>
+                    <input type="text" id="login-prenom" placeholder="Jean" class="w-full p-4 bg-gray-50 rounded-2xl border-none outline-none font-bold text-lg focus:ring-2 focus:ring-[#E31E24] transition-all">
+                </div>
+                <div>
+                    <label class="text-[10px] font-black uppercase text-gray-400 ml-1">Nom de famille</label>
+                    <input type="text" id="login-nom" placeholder="DUPONT" class="w-full p-4 bg-gray-50 rounded-2xl border-none outline-none font-bold text-lg uppercase focus:ring-2 focus:ring-[#E31E24] transition-all">
+                </div>
+                <button onclick="connexion()" class="w-full bg-[#E31E24] text-white py-5 rounded-2xl font-black text-xl active:scale-95 transition-all shadow-xl shadow-red-500/20 uppercase">
+                    Accéder à l'application
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="app-content" class="min-h-screen flex flex-col">
+        <header class="bg-white p-5 shadow-sm flex justify-between items-center sticky top-0 z-50">
+            <div>
+                <h1 class="text-lg font-black text-slate-800 italic uppercase">TRICHET</h1>
+                <p id="user-display" class="text-[9px] font-bold text-[#E31E24] uppercase"></p>
+            </div>
+            <button onclick="deconnexion()" class="w-10 h-10 bg-gray-50 rounded-xl flex items-center justify-center text-red-500 border border-red-100"><i class="fas fa-power-off"></i></button>
+        </header>
+
+        <div id="page-accueil" class="page-inner active p-4 space-y-4 animate-fadeIn">
+            <button onclick="naviguer('page-rapport')" class="w-full flex items-center bg-white p-6 rounded-3xl shadow-sm border-l-8 border-[#E31E24] active:scale-95 transition-all text-left">
+                <div class="bg-red-50 p-4 rounded-2xl text-[#E31E24]"><i class="fas fa-tools text-2xl"></i></div>
+                <div class="ml-5"><h2 class="text-lg font-bold">Rapport de journée</h2><p class="text-xs text-gray-400">Notes d'intervention & matériel</p></div>
+            </button>
+            <button onclick="naviguer('page-heures')" class="w-full flex items-center bg-white p-6 rounded-3xl shadow-sm border-l-8 border-slate-800 active:scale-95 transition-all text-left">
+                <div class="bg-gray-100 p-4 rounded-2xl text-slate-800"><i class="fas fa-user-clock text-2xl"></i></div>
+                <div class="ml-5"><h2 class="text-lg font-bold">Feuilles d'heures</h2><p class="text-xs text-gray-400">Saisie hebdo multi-chantiers</p></div>
+            </button>
+        </div>
+
+        <div id="page-rapport" class="page-inner p-4 space-y-4 pb-24 animate-fadeIn">
+            <div class="flex justify-between items-center px-1">
+                <button onclick="naviguer('page-accueil')" class="text-gray-400 font-bold text-xs uppercase"><i class="fas fa-arrow-left"></i> Retour</button>
+                <button onclick="resetRapport()" class="bg-red-50 text-[#E31E24] text-[10px] font-black px-4 py-1.5 rounded-full border border-red-200 uppercase tracking-tighter">Réinitialiser</button>
+            </div>
+            <div class="bg-white p-4 rounded-2xl shadow-sm grid grid-cols-2 gap-4">
+                <input type="text" id="rep-chantier" placeholder="Chantier" class="border-b-2 py-2 outline-none font-bold text-sm focus:border-red-500">
+                <input type="text" id="rep-code" placeholder="Code" class="border-b-2 py-2 outline-none font-mono text-[#E31E24] uppercase text-sm focus:border-red-500">
+            </div>
+            <div class="bg-white p-4 rounded-2xl shadow-sm">
+                <textarea id="rep-desc" placeholder="Détails de l'intervention..." class="w-full h-40 outline-none text-sm bg-gray-50 p-3 rounded-xl focus:ring-1 focus:ring-red-500"></textarea>
+            </div>
+            <div class="bg-white rounded-2xl shadow-sm overflow-hidden border">
+                <div class="bg-slate-800 p-2 text-white text-[10px] text-center font-bold uppercase tracking-widest">Matériel Utilisé / Manquant</div>
+                <div id="mat-list-rapport" class="divide-y"></div>
+                <div class="p-3 flex gap-2 bg-gray-50">
+                    <input type="text" id="in-mat-rapport" placeholder="Nom de l'article..." class="flex-1 bg-white p-2 rounded-lg text-xs outline-none font-bold shadow-sm">
+                    <button onclick="addMatRapport()" class="bg-[#E31E24] text-white px-5 rounded-lg font-black text-xl active:scale-90">+</button>
+                </div>
+            </div>
+            <button onclick="genererRapportPDF()" class="w-full bg-[#E31E24] text-white py-5 rounded-2xl font-bold shadow-lg shadow-red-200 uppercase tracking-widest">Générer & Vider</button>
+        </div>
+
+        <div id="page-heures" class="page-inner p-4 space-y-6 pb-44 animate-fadeIn">
+            <div class="flex justify-between items-center px-1">
+                <button onclick="naviguer('page-accueil')" class="text-gray-400 font-bold text-xs uppercase"><i class="fas fa-arrow-left"></i> Retour</button>
+                <button onclick="resetHebdo()" class="bg-red-50 text-[#E31E24] text-[10px] font-black px-4 py-1.5 rounded-full border border-red-200 uppercase tracking-tighter">Vider Semaine</button>
+            </div>
+            <div id="hebdo-container" class="space-y-6"></div>
+            <div class="fixed bottom-0 left-0 right-0 p-5 bg-white border-t shadow-2xl z-50">
+                <button onclick="genererHeuresPDF()" class="w-full bg-slate-800 text-white py-4 rounded-2xl font-bold shadow-lg uppercase tracking-widest">Générer & Vider Semaine</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const { jsPDF } = window.jspdf;
+        let user = { prenom: "", nom: "" };
+
+        window.onload = function() {
+            const saved = localStorage.getItem('batiUser');
+            if(saved) {
+                user = JSON.parse(saved);
+                document.getElementById('user-display').innerText = `${user.prenom} ${user.nom}`;
+                document.getElementById('app-content').classList.add('active');
+            } else {
+                document.getElementById('page-login').classList.add('active');
+            }
+            initHebdo();
+        };
+
+        function connexion() {
+            const p = document.getElementById('login-prenom').value.trim();
+            const n = document.getElementById('login-nom').value.trim();
+            if(!p || !n) return alert("Identité requise !");
+            user = { prenom: p, nom: n.toUpperCase() };
+            localStorage.setItem('batiUser', JSON.stringify(user));
+            location.reload();
+        }
+
+        function deconnexion() { if(confirm("Se déconnecter ?")) { localStorage.removeItem('batiUser'); location.reload(); } }
+
+        function naviguer(id) {
+            document.querySelectorAll('.page-inner').forEach(p => p.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            window.scrollTo(0,0);
+        }
+
+        function resetRapport() {
+            document.getElementById('rep-chantier').value = "";
+            document.getElementById('rep-code').value = "";
+            document.getElementById('rep-desc').value = "";
+            document.getElementById('mat-list-rapport').innerHTML = "";
+        }
+
+        function resetHebdo() { location.reload(); }
+
+        // --- RAPPORT ---
+        function addMatRapport() {
+            const val = document.getElementById('in-mat-rapport').value;
+            if(!val) return;
+            const div = document.createElement('div');
+            div.className = "flex justify-between p-3 border-b text-sm items-center bg-white mat-item";
+            div.innerHTML = `<span class="font-bold text-slate-600 nom-mat">${val}</span><div class="flex items-center gap-3 bg-gray-50 p-1 rounded-lg"><button onclick="this.nextElementSibling.stepDown()" class="px-2 font-bold">-</button><input type="number" value="1" min="0" class="qty-mat w-8 text-center bg-transparent font-bold"><button onclick="this.previousElementSibling.stepUp()" class="px-2 font-bold">+</button></div>`;
+            document.getElementById('mat-list-rapport').appendChild(div);
+            document.getElementById('in-mat-rapport').value = "";
+        }
+
+        function genererRapportPDF() {
+            const doc = new jsPDF();
+            const ch = document.getElementById('rep-chantier').value || "---";
+            const code = document.getElementById('rep-code').value || "---";
+            doc.setFontSize(20); doc.setTextColor(227, 30, 36); doc.text("TRICHET ELECTRICITE - PLOMBERIE", 20, 20);
+            doc.setFontSize(14); doc.setTextColor(51, 51, 51); doc.text("RAPPORT D'INTERVENTION", 20, 30);
+            doc.setFontSize(10); doc.setTextColor(100); doc.text(`OUVRIER : ${user.prenom} ${user.nom} | LE ${new Date().toLocaleString()}`, 20, 38);
+            doc.setFontSize(12); doc.setTextColor(0); doc.setFont("helvetica", "bold"); doc.text(`CHANTIER : ${ch}`, 20, 50); doc.text(`CODE : ${code}`, 150, 50);
+            doc.line(20, 55, 190, 55); doc.setFont("helvetica", "normal"); doc.text("TRAVAUX :", 20, 65); 
+            doc.setFontSize(10); doc.text(doc.splitTextToSize(document.getElementById('rep-desc').value || "", 170), 20, 72);
+            let y = 140; doc.setFontSize(12); doc.setFont("helvetica", "bold"); doc.text("MATERIEL :", 20, y);
+            document.querySelectorAll('.mat-item').forEach(item => { y += 8; doc.text(`- ${item.querySelector('.nom-mat').innerText} (x${item.querySelector('.qty-mat').value})`, 25, y); });
+            doc.save(`Rapport_${ch}_${user.nom}.pdf`);
+            resetRapport();
+        }
+
+        // --- HEURES ---
+        function initHebdo() {
+            const container = document.getElementById('hebdo-container');
+            const jours = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi"];
+            const ref = new Date(); ref.setDate(ref.getDate() - ref.getDay() + (ref.getDay() === 0 ? -6 : 1));
+            jours.forEach((nom, i) => {
+                const dateJ = new Date(ref); dateJ.setDate(ref.getDate() + i);
+                const div = document.createElement('div');
+                div.className = "jour-bloc bg-white rounded-3xl shadow-sm border-t-4 border-slate-800 overflow-hidden";
+                div.innerHTML = `
+                    <div class="bg-gray-100 p-3 flex justify-between items-center"><h3 class="font-black text-slate-800 text-xs uppercase">${nom}</h3><span class="date-val font-mono font-bold text-gray-400 text-xs">${dateJ.toLocaleDateString('fr-FR', {day:'2-digit', month:'2-digit'})}</span></div>
+                    <div class="p-4 space-y-4">
+                        <div id="section-travail-${i}" class="space-y-4">
+                            <div id="list-${i}" class="space-y-4">
+                                <div class="chantier-ligne border-b pb-4 space-y-3">
+                                    <div class="grid grid-cols-2 gap-2"><input type="text" placeholder="Chantier" class="nom-ch text-xs font-bold border-b outline-none focus:border-red-500"><input type="text" placeholder="Code" class="code-ch text-xs font-mono text-red-500 border-b outline-none uppercase"></div>
+                                    <div class="flex items-center justify-center gap-3 bg-gray-50 p-2 rounded-xl"><input type="number" class="h-val w-10 text-center font-bold text-lg bg-white rounded"><span>h</span><select class="m-val w-14 font-bold rounded-xl p-1 text-sm"><option value="00">00</option><option value="15">15</option><option value="30">30</option><option value="45">45</option></select><span>m</span></div>
+                                </div>
+                            </div>
+                            <button onclick="addLigne(${i})" class="text-[9px] font-black text-slate-800 uppercase flex items-center gap-1"><i class="fas fa-plus-circle text-lg"></i> Chantier</button>
+                            <div class="flex justify-around bg-gray-50 p-3 rounded-2xl border">
+                                <label class="flex flex-col items-center gap-1 text-[9px] font-black uppercase"><input type="checkbox" class="panier-check checkbox-large">Panier</label>
+                                <label class="flex flex-col items-center gap-1 text-[9px] font-black uppercase"><input type="checkbox" class="depl-check checkbox-large">Dépl.</label>
+                            </div>
+                        </div>
+                        <div class="bg-red-50 p-3 rounded-2xl border border-red-100 flex items-center justify-between">
+                            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="abs-check checkbox-large" onchange="toggleAbs(this, ${i})"><span class="text-[10px] font-bold text-red-600 uppercase">Absence</span></label>
+                            <div class="abs-details hidden flex gap-1"><select class="abs-dur text-[9px] font-bold p-1 rounded bg-white shadow-sm"><option>Journée</option><option>Matin</option><option>Après-midi</option></select><select class="abs-motif text-[9px] font-bold p-1 rounded bg-white shadow-sm"><option>Congés</option><option>Maladie</option><option>RTT</option></select></div>
+                        </div>
+                    </div>`;
+                container.appendChild(div);
+            });
+        }
+
+        function addLigne(i) {
+            const div = document.createElement('div');
+            div.className = "chantier-ligne border-b pb-4 space-y-3 pt-3 animate-fadeIn";
+            div.innerHTML = `<div class="grid grid-cols-2 gap-2"><input type="text" placeholder="Chantier" class="nom-ch text-xs font-bold border-b outline-none"><input type="text" placeholder="Code" class="code-ch text-xs font-mono text-red-500 border-b outline-none uppercase"></div><div class="flex items-center justify-center gap-3 bg-gray-50 p-2 rounded-xl"><input type="number" class="h-val w-10 text-center font-bold text-lg bg-white rounded"><span>h</span><select class="m-val w-14 font-bold rounded-xl p-1 text-sm"><option value="00">00</option><option value="15">15</option><option value="30">30</option><option value="45">45</option></select><span>m</span><button onclick="this.parentElement.parentElement.remove()" class="text-red-400 ml-4"><i class="fas fa-trash-alt text-xl"></i></button></div>`;
+            document.getElementById(`list-${i}`).appendChild(div);
+        }
+
+        function toggleAbs(cb, i) {
+            const travailSection = document.getElementById(`section-travail-${i}`);
+            const absDetails = cb.closest('div').querySelector('.abs-details');
+            const bloc = cb.closest('.jour-bloc');
+            if(cb.checked) { travailSection.classList.add('hidden'); absDetails.classList.remove('hidden'); bloc.classList.add('absence-active'); }
+            else { travailSection.classList.remove('hidden'); absDetails.classList.add('hidden'); bloc.classList.remove('absence-active'); }
+        }
+
+        function genererHeuresPDF() {
+            const doc = new jsPDF();
+            doc.setFontSize(18); doc.setTextColor(227, 30, 36); doc.text("TRICHET ELECTRICITE - PLOMBERIE", 20, 20);
+            doc.setFontSize(12); doc.setTextColor(51, 51, 51); doc.text("FEUILLE D'HEURES HEBDOMADAIRE", 20, 28);
+            doc.setFontSize(10); doc.setTextColor(100); 
+            doc.text(`OUVRIER : ${user.prenom} ${user.nom} | SEMAINE DU ${document.querySelector('.date-val').innerText}`, 20, 35);
+            let y = 50; let totalSemaineMin = 0;
+            document.querySelectorAll('.jour-bloc').forEach(bloc => {
+                const jourLabel = bloc.querySelector('h3').innerText + " " + bloc.querySelector('.date-val').innerText;
+                const isAbs = bloc.querySelector('.abs-check').checked;
+                let totalJourMin = 0;
+                if(!isAbs) {
+                    bloc.querySelectorAll('.chantier-ligne').forEach(l => {
+                        const h = parseInt(l.querySelector('.h-val').value) || 0;
+                        const m = parseInt(l.querySelector('.m-val').value) || 0;
+                        totalJourMin += (h * 60) + m;
+                    });
+                }
+                totalSemaineMin += totalJourMin;
+                doc.setFillColor(245, 245, 245); doc.rect(20, y-5, 170, 8, 'F');
+                doc.setFont("helvetica", "bold"); doc.setTextColor(0); doc.text(jourLabel, 25, y);
+                if(!isAbs && totalJourMin > 0) { doc.setTextColor(227, 30, 36); doc.text(`${Math.floor(totalJourMin/60)}h${(totalJourMin%60).toString().padStart(2, '0')}`, 185, y, {align:'right'}); }
+                y += 10; doc.setFontSize(10); doc.setFont("helvetica", "normal");
+                if(isAbs) { 
+                    const mot = bloc.querySelector('.abs-motif').value;
+                    const dur = bloc.querySelector('.abs-dur').value;
+                    doc.setTextColor(227, 30, 36); doc.text(`ABSENCE : ${mot} (${dur})`, 30, y); y += 10; 
+                }
+                else {
+                    bloc.querySelectorAll('.chantier-ligne').forEach(l => {
+                        doc.text(`- ${l.querySelector('.code-ch').value || "---"} | ${l.querySelector('.nom-ch').value || "---"}`, 30, y);
+                        doc.text(`${l.querySelector('.h-val').value || "0"}h${l.querySelector('.m-val').value}`, 160, y); y += 7;
+                    });
+                    doc.setTextColor(100); doc.text(`Panier : ${bloc.querySelector('.panier-check').checked ? "OUI" : "NON"} | Dépl : ${bloc.querySelector('.depl-check').checked ? "OUI" : "NON"}`, 30, y); y += 10;
+                }
+                y += 5; doc.setTextColor(0);
+                if(y > 275) { doc.addPage(); y = 20; }
+            });
+            y += 10; doc.setFillColor(51, 51, 51); doc.rect(110, y-7, 80, 10, 'F'); doc.setTextColor(255); doc.setFontSize(14);
+            doc.text(`TOTAL SEMAINE : ${Math.floor(totalSemaineMin/60)}h${(totalSemaineMin%60).toString().padStart(2, '0')}`, 150, y, {align:'center'});
+            doc.save(`Heures_Trichet_${user.nom}.pdf`);
+            resetHebdo();
+        }
+    </script>
+</body>
+</html>
